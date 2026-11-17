@@ -24,6 +24,8 @@ public final class DaqVersionInfo {
         Ffi.downcallOrNull("daqVersionInfo_getMinor", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
     private static final MethodHandle MH_getPatch =
         Ffi.downcallOrNull("daqVersionInfo_getPatch", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
+    private static final MethodHandle MH_getSdkVersion =
+        Ffi.downcallOrNull("daqVersionInfo_getSdkVersion", FunctionDescriptor.ofVoid(ADDRESS, ADDRESS, ADDRESS));
 
     /** Calls {@code daqVersionInfo_createVersionInfo()}. */
     public static MemorySegment createVersionInfo(long major, long minor, long patch) {
@@ -69,6 +71,20 @@ public final class DaqVersionInfo {
             int err = (int) Ffi.require(MH_getPatch, "daqVersionInfo_getPatch").invokeExact(Ffi.orNull(self), patchSlot);
             Ffi.checkError(err, "daqVersionInfo_getPatch");
             return patchSlot.get(JAVA_LONG, 0);
+        } catch (Throwable t) { throw Ffi.rethrow(t); }
+    }
+
+    /** Result of {@link #getSdkVersion}. */
+    public record GetSdkVersionResult(long major, long minor, long patch) {}
+
+    /** Gets the version of the openDAQ SDK the library was built from.  Calls {@code daqVersionInfo_getSdkVersion()}. */
+    public static GetSdkVersionResult getSdkVersion() {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment majorSlot = arena.allocate(JAVA_LONG);
+            MemorySegment minorSlot = arena.allocate(JAVA_LONG);
+            MemorySegment patchSlot = arena.allocate(JAVA_LONG);
+            Ffi.require(MH_getSdkVersion, "daqVersionInfo_getSdkVersion").invokeExact(majorSlot, minorSlot, patchSlot);
+            return new GetSdkVersionResult(majorSlot.get(JAVA_LONG, 0), minorSlot.get(JAVA_LONG, 0), patchSlot.get(JAVA_LONG, 0));
         } catch (Throwable t) { throw Ffi.rethrow(t); }
     }
 
